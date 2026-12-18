@@ -1,0 +1,23 @@
+{
+  "name": "auleon-web-wallet",
+  "version": "0.1.0-testnet",
+  "private": true,
+  "type": "module",
+  "description": "AuLEØN (AULN) web wallet (PWA) for the testnet. Keys never leave the browser.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "vectors": "cd .. && PYTHONPATH=. python scripts/gen_wallet_vectors.py web-wallet/test/vectors.json",
+    "vectors:offline": "cd .. && PYTHONPATH=. python3 web-wallet/test/gen_offline_vectors.py web-wallet/test/offline_vectors.json",
+    "serve": "python3 -m http.server 8099 --bind 127.0.0.1 -d dist"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.5.0",
+    "@noble/post-quantum": "0.7.1",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}

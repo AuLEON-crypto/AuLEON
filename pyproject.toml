@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auleon"
+version = "0.3.1"
+description = "AuLEØN (AULN): post-quantum UTXO blockchain (ML-DSA-44) with chained offline payments — testnet software"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "AuLEØN contributors" }]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["blockchain", "cryptocurrency", "post-quantum", "ml-dsa", "fips-204", "utxo", "proof-of-work", "offline-payments", "testnet"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: System :: Networking",
+]
+dependencies = ["cryptography>=50.0.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://auleon.invalid/"
+Source = "https://auleon.invalid/auleon"
+Issues = "https://auleon.invalid/auleon/issues"
+Security = "https://auleon.invalid/auleon/blob/main/SECURITY.md"
+
+[project.scripts]
+auleon-node = "auleon.node.main:main"
+auleon-wallet = "auleon.cli:main"
+auleon-netgen = "auleon.tools.netgen:main"
+auleon-genesis = "auleon.tools.publish_genesis:main"
+auleon-faucet = "auleon.tools.faucet:main"
+auleon-monitor = "auleon.tools.monitor:main"
+
+[tool.setuptools.packages.find]
+include = ["auleon*"]

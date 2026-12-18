@@ -1,0 +1,9 @@
+AuLEØN
+Copyright the AuLEØN contributors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party software used at run time or build time keeps its own license:
+  - cryptography (Apache-2.0 OR BSD-3-Clause)               Python node / wallet / tools
+  - @noble/post-quantum (MIT)                                web wallet
+  - Bouncy Castle (MIT-style Bouncy Castle License)          Android wallet
