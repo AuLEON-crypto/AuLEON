@@ -1,0 +1,1582 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================
+% AuLEØN WHITEPAPER
+% Version 1.0.1 (Release 1.0 Edition) --- 28 December 2026
+% Changelog: see docs/whitepaper-changelog.md
+% Describes protocol v3, reference implementation 1.0.0 + symbol rename (AULN)
+% ============================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric}
+
+\geometry{a4paper, left=28mm, right=28mm, top=26mm, bottom=26mm}
+
+\definecolor{croc}{HTML}{1F6B4A}
+\definecolor{crocdark}{HTML}{0F3D2A}
+\definecolor{crocpale}{HTML}{EAF4EE}
+\definecolor{warnpale}{HTML}{FFF4E0}
+\definecolor{warn}{HTML}{B36B00}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=croc,
+    urlcolor=croc,
+    citecolor=croc,
+    pdftitle={AuLEØN Whitepaper --- Release 1.0 Edition (v1.0.1)},
+    pdfauthor={AuLEØN},
+    pdfsubject={Open, Self-Custodial and Permissionless Monetary Infrastructure}
+}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+
+\titleformat{\section}{\Large\bfseries\color{crocdark}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{crocdark}}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{16pt}
+\fancyhead[L]{\small\raisebox{-0.2\height}{\crocLogo{0.5cm}}\hspace{0.4em}\textcolor{croc}{\textbf{AuLEØN}} \textit{Whitepaper}}
+\fancyhead[R]{\small Version 1.0.1}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% ---- macros -------------------------------------------------
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\cat}{\mathbin{\Vert}}
+\newcommand{\SHA}{\mathrm{SHA256}}
+\newcommand{\AULN}{\textsc{auln}}
+% logo: put auleon-logo.png (square, PNG or PDF) next to this file; if it is missing the document still compiles without it
+\newcommand{\crocLogo}[1]{\IfFileExists{auleon-logo.png}{\includegraphics[height=#1]{AuLEON.png}}{}}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newtcolorbox{callout}[1][]{colback=crocpale,colframe=croc,boxrule=0.6pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+\newtcolorbox{warnbox}[1][]{colback=warnpale,colframe=warn,boxrule=0.8pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+
+\begin{document}
+
+% ============================================================
+% TITLE PAGE
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    \crocLogo{3.6cm}\par
+    \vspace{0.7cm}
+    {\fontsize{40}{44}\selectfont\bfseries\color{crocdark} AuLEØN\par}
+    \vspace{0.4cm}
+    {\color{croc}\rule{6cm}{1.2pt}\par}
+    \vspace{0.5cm}
+    {\LARGE WHITEPAPER\par}
+    \vspace{0.3cm}
+    {\large Release 1.0 Edition\par}
+    \vspace{1.4cm}
+    {\Large\itshape Created by one. Owned by none. Run by everyone.\par}
+    \vspace{1.0cm}
+    {\large Self-custodial \,$\cdot$\, Permissionless \,$\cdot$\, Post-quantum \,$\cdot$\, Offline-capable\par}
+    \vspace{1.0cm}
+    \begin{warnbox}
+    \centering\small
+    \textbf{Status of this edition:} the protocol and the reference software are
+    \textbf{implemented and operational on the public testnet}
+    (\code{auleon-testnet-b951ad1a}). In addition to the local automated suites,
+    the release was validated in real operation: two independent Linux nodes on
+    different Internet networks (one on a mobile cellular hotspot, one on home
+    Internet) connected through the TCP relay, synchronized the same chain, and
+    mined blocks; the CLI, Web and Android wallets were used to create, send and
+    receive funds on-chain; offline transfers between Android devices in
+    airplane mode were exercised; and an on-chain transfer of 10~AULN was
+    confirmed in block~4586 and recognized by the Web Wallet. The mainnet has
+    \textbf{not} been launched and no external security audit has been
+    completed. See Sections~\ref{sec:status} and~\ref{sec:field}.
+    \end{warnbox}
+    \vfill
+    {\large Version 1.0.1\par}
+    \vspace{0.3cm}
+    {\large 28 December 2026\par}
+    \vspace{0.8cm}
+    {\normalsize Protocol v3 \,$\cdot$\, Symbol AULN \,$\cdot$\, Reference implementation 1.0.0\par}
+    \vfill
+    \textit{Money that belongs to its owner.}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Abstract}
+
+AuLEØN is an open, peer-to-peer monetary network in which control over
+funds belongs exclusively to the holders of the corresponding private keys.
+It is monetary infrastructure that does not depend on a central operator, a
+financial intermediary or a privileged protocol administrator.
+
+The protocol is a UTXO blockchain with integer-only arithmetic, SHA-256
+hashing, \textbf{post-quantum ML-DSA-44 signatures} (NIST FIPS~204) and open
+Proof-of-Work consensus with a fair launch: a fixed maximum supply of
+\textbf{100{,}000{,}000~AULN}, eight decimal places, \textbf{no premine, no
+allocations, no authorities and no administrative keys}. Every node
+independently verifies every rule.
+
+AuLEØN also introduces \textbf{risk-bounded offline payments}. Value is
+locked on-chain in \emph{vaults} together with \emph{collateral}; payments are
+made offline as \emph{vouchers} or as chains of transferable \emph{notes};
+and when connectivity returns, claims are settled by deterministic on-chain
+rules whose compensation is paid from the collateral. Two people can
+exchange value while one of them has no connection at all.
+
+\begin{callout}
+\textbf{AuLEØN at a glance}
+\begin{itemize}[leftmargin=1.2em,itemsep=0.1em]
+\item \textbf{Money:} 100,000,000 AULN hard cap, 8 decimals, issued only by mining rewards.
+\item \textbf{Fair from block zero:} zero premine, zero presale, zero allocations, zero authorities.
+\item \textbf{Post-quantum by default:} every signature is ML-DSA-44; addresses commit to a full 256-bit hash.
+\item \textbf{Self-custody:} no accounts, no custodial balances, no blacklist, no freeze function.
+\item \textbf{Offline payments:} vaults, vouchers and transferable notes with deterministic, collateral-backed settlement.
+\item \textbf{Fully verifiable:} every node rebuilds and revalidates the entire state from the blocks.
+\item \textbf{Operational on the public testnet:} implemented, covered by automated tests, and exercised in real operation on \code{auleon-testnet-b951ad1a}: two independent Linux nodes on different Internet networks (mobile hotspot and home Internet) connected through the TCP relay, synchronized blocks and mined; wallets sent and received on-chain funds; offline transfers were exercised between Android devices in airplane mode (Sections~\ref{sec:status} and~\ref{sec:field}).
+\end{itemize}
+\end{callout}
+
+\subsection*{Five principles}
+\begin{enumerate}[label=\arabic*.]
+    \item Self-custody through private keys.
+    \item No privileged protocol administrator.
+    \item Permissionless participation.
+    \item Publicly verifiable monetary and consensus rules.
+    \item Independent operation without a required centralized exchange or custodian.
+\end{enumerate}
+
+\begin{tcolorbox}[colback=white,colframe=black!40,boxrule=0.4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
+\small\textbf{Status and notice.} This edition (whitepaper v1.0.1, December
+2026) describes protocol~v3 as implemented in the reference software at
+release~1.0.0 and operated on the public testnet. The automated suites pass
+(Python: 693 passed, 1 skipped; multi-process local testnet smoke test; the
+web-wallet suite and production build; Android JVM tests in the repository),
+and the release has been validated in field operation between two independent
+Linux computers on different Internet networks connected through the TCP relay,
+with real mining, block synchronization, wallet use, an on-chain transfer of
+10~AULN confirmed in block~4586, and offline transfers between Android devices
+in airplane mode (Section~\ref{sec:field}). The mainnet has \textbf{not} been
+launched: its genesis bundle remains an unpublished draft awaiting explicit
+authorization and the remaining release items of Section~\ref{sec:roadmap}.
+No external security audit has been completed; an independent review of
+consensus, offline payments and cryptographic usage remains required before
+real value is at stake. Testnet coins carry no value. This document is a
+technical description, not an investment offer, a promise of financial returns
+or a guarantee of future market value.
+
+\textbf{Name and symbol.} The project is called \textbf{AuLEØN} (ticker
+\textbf{AULN}). Name, ticker and logo have not been cleared for trademark or
+other rights. Earlier builds were called DAiLEØN (DLON), Cocodril (CCDL),
+Crocodile (CROC) and, before that, WFLX. The symbol enters addresses and
+domain-separation tags, so addresses, checksums, transaction identifiers and
+derived keys differ from those of the earlier builds; old addresses and recovery
+keys are rejected. Nothing else in the protocol changed.
+\end{tcolorbox}
+
+% ============================================================
+\section{What AuLEØN Does}
+
+\begin{center}
+\small
+\begin{tabular}{L{4.2cm}L{9.6cm}}
+\toprule
+Capability & What it does \\
+\midrule
+Self-custodial money & Control of funds is decided by cryptographic authorization alone. No company approves ordinary transactions. \\
+Hard-capped supply & 100,000,000 AULN; every node enforces the bound on every block. \\
+Fair launch & The genesis block has zero allocations; the consensus code rejects any parameter set that names authorities. \\
+Post-quantum signatures & ML-DSA-44 (FIPS~204) for transactions, vaults, notes, vouchers and proofs of possession. No classical signature code exists in the implementation, and a regression test enforces this. \\
+Full-hash addresses & \code{auln3} addresses commit to the complete 256-bit hash of the public key, with a checksum that detects any single mistyped character. \\
+Open Proof-of-Work & SHA-256 over a domain-separated header, difficulty derived from chain history so nobody can declare a private difficulty. \\
+Deterministic fees & Fee equals inputs minus outputs, with a floor that scales with transaction size. \\
+Offline payments & Vaults, vouchers and chained notes with deterministic settlement and collateral-backed compensation. \\
+Independent verification & UTXO set and vault registry are rebuilt and revalidated from stored blocks at every start. \\
+Replay-proof across networks & Every signed object commits to its network; nothing signed for one network is valid on another. \\
+Hardened P2P and API & Size limits, per-peer rate limits, misbehavior scoring, group-diverse peers, anchor peers and a keyless, accountless HTTP API. \\
+Compact transport & Canonical binary encoding halves transaction size on the wire and in storage. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ============================================================
+\section{Implementation and Verification Status}
+\label{sec:status}
+
+This section states plainly what exists and how far it has been tested.
+The short version: \textbf{every capability described in this paper is
+implemented, covered by automated tests, and operational on the public
+testnet}; the P2P layer, mining, wallets, on-chain transfers and offline
+payments have been exercised in real use across independent computers and
+networks; the mainnet has \textbf{not} been launched and no external security
+audit has been completed.
+
+\begin{warnbox}
+\textbf{Operational on the public testnet; mainnet not launched.} The
+reference software runs on the public testnet \\code{auleon-testnet-b951ad1a}
+(genesis \\code{d8216fe9206eeb15e61ea5669413835ff8f8d891496526fdaf87e40402767ba8}).
+For release 1.0.0 the Python suite ran 693 passed (1 skipped), the
+multi-process local testnet smoke test passed, the web-wallet suite (53
+passed) and production build were produced, and the Android JVM tests are
+present in the repository (the APK was not rebuilt in the automated
+verification environment). Real field validation was carried out on two
+independent Linux computers on different Internet networks through the TCP
+relay, with mining, synchronization, wallet operations and an on-chain
+transfer (Section~\ref{sec:field}); offline transfers between Android devices
+in airplane mode were also exercised. The mainnet remains unlaunched, its
+genesis bundle is an unpublished draft, and no external security audit has
+been completed.
+\end{warnbox}
+
+\subsection{What exists in the reference software}
+The reference implementation contains working code for each pillar of the
+project, and each is exercised in operation:
+\begin{itemize}
+\item \textbf{Decentralized, self-custodial money.} No administrative key or transaction type; zero-premine, zero-authority genesis generator; a Proof-of-Work parameter set that names authorities is rejected by the code.
+\item \textbf{Post-quantum by default.} ML-DSA-44 is the only signature scheme; there is no classical signature code left, enforced by a regression test.
+\item \textbf{Mining.} Proof-of-Work with history-derived difficulty, halving schedule, supply cap, coinbase maturity, accumulated-work chain selection and atomic reorganizations. Real blocks were mined on the public testnet and rewards were received by the mining wallet.
+\item \textbf{Offline payments.} Vaults, vouchers, transferable notes, \code{note_claim}, collateral exposure rules R1--R9, refund, offline receiver verifier, vault proofs on PoW networks and owner reconciliation. The flow was exercised end to end on a local testnet, on the public testnet, and between two Android devices in airplane mode.
+\item \textbf{Network.} IPv4/IPv6 P2P with multiple seeds, DNS seeds, HTTP bootstrap lists, LAN discovery, a TCP relay for nodes behind NAT/CGNAT, automatic reconnection with backoff and connection diagnostics. Two nodes on different Internet networks connected through the relay and synchronized the chain (Section~\ref{sec:field}).
+\item \textbf{Wallets.} Command-line wallet, Web Wallet (PWA) and Android wallet, all self-custodial and ML-DSA-44 based; the CLI and the Web Wallet were used for real sends and receipts on the public testnet.
+\end{itemize}
+
+\subsection{Field validation on the public testnet}
+\label{sec:field}
+
+Beyond the automated suites, the release was validated in real operation on
+the public testnet. The following results were recorded by the operators
+during the validation runs; they are real network, node and wallet operations,
+not simulations.
+
+\begin{center}
+\small
+\begin{tabular}{L{4.0cm}L{9.8cm}}
+\toprule
+\textbf{Area} & \textbf{Observed result} \\
+\midrule
+P2P across networks & Two independent Linux computers ran AuLEØN nodes connected to different Internet networks: PC1 through a mobile cellular hotspot, PC2 through home Internet. Direct inbound connectivity was not available on the hotspot side, so the nodes communicated through the TCP relay. They established a P2P connection and synchronized the same blockchain. \\
+Roles & PC2 operated as the mining node; PC1 operated as the synchronizing node. \\
+Mining & PC2 mined real blocks on the public testnet; mining rewards were received by its mining wallet; the chain height advanced during operation. \\
+Wallets & Independent wallets were created and used. Sending and receiving worked through the command-line wallet and the Web Wallet. \\
+On-chain transfer & 10~AULN were sent from the PC2 mining wallet to a wallet created in the Web Wallet, confirmed in block~4586 and observed with 20 confirmations. The Web Wallet recognized the receipt and displayed a balance of 10~AULN. The API confirmed the transaction type \code{transfer}, the network \code{auleon-testnet-b951ad1a} and the inclusion of the transaction in the blockchain. Transaction hash: \texttt{ab0927ef\allowbreak be6cd105\allowbreak 8936f4be\allowbreak a91e895f\allowbreak ed6bb341\allowbreak f80747e1\allowbreak 7f94f422\allowbreak 1b262829}. \\
+Offline payments & Transfers were exercised offline between mobile phones, including with both devices in airplane mode, and settled on-chain when connectivity returned. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{On-chain evidence.} The transfer quoted above is a plain
+\code{transfer} transaction on \code{auleon-testnet-b951ad1a}:
+
+\begin{center}
+\small
+\begin{tabular}{L{4.2cm}L{9.4cm}}
+\toprule
+Field & Value \\
+\midrule
+Transaction hash & \texttt{ab0927ef\allowbreak be6cd105\allowbreak 8936f4be\allowbreak a91e895f\allowbreak ed6bb341\allowbreak f80747e1\allowbreak 7f94f422\allowbreak 1b262829} \\
+Type / network & \code{transfer} / \texttt{auleon-\allowbreak testnet-\allowbreak b951ad1a} \\
+Value & 10 AULN \\
+From & PC2 mining wallet \\
+To & wallet created in the Web Wallet \\
+Included in block & 4586 \\
+Confirmations observed & 20 \\
+Web Wallet result & receipt recognized; balance displayed as 10 AULN \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This confirms, in one flow, block production by the mining node, propagation
+of the block and the transaction across the relay-connected P2P network,
+independent validation by the synchronizing node and by the API, and
+recognition of the on-chain balance by a browser wallet.
+
+\subsection{Status matrix}
+\begin{center}
+\footnotesize
+\begin{longtable}{L{2.7cm}L{1.9cm}L{4.4cm}L{4.5cm}}
+\toprule
+\textbf{Area} & \textbf{Built?} & \textbf{Verified so far} & \textbf{Still required (real-world)} \\
+\midrule
+\endhead
+Decentralized rules (no admin, no premine) & Yes & Consensus rules and genesis generator covered by unit tests; zero-authority rule enforced in code; live public testnet running & Independent third-party operators on a broader scale; external review \\
+Post-quantum signatures & Yes (ML-DSA-44 only) & Regression test for classical code; cross-implementation vectors (Python, web, Kotlin); used in live transactions & External cryptographic review; the web wallet's ML-DSA library is a third-party package that has not been independently audited \\
+Proof-of-Work mining & Yes & Local multi-process smoke test; reorganization tests; real mining on the public testnet with rewards received and height advancing & Larger real hash-power variation, adversarial miners, long-run stability \\
+Offline payments (vaults, vouchers, notes, claims, collateral) & Yes & Local-testnet end-to-end flow; public-testnet flows; real-device transfers between two Android wallets in airplane mode; adversarial and randomized tests & Live-chain races between many independent parties, economic stress, broader field use \\
+Hardware attestation of single-use keys & Specified; \textbf{simulated} & Simulator and tests of the specification & Real secure-element, TEE or StrongBox integration \\
+Offline transports (animated QR, NFC, BLE) & Yes & Animated QR exercised between real Android devices in airplane mode; framing, chunking and CRC tested on the JVM and in JavaScript & Independent reproduction of device results; broader field testing of NFC and BLE hardware \\
+Command-line wallet & Yes & Automated tests; used for real sends and receipts on the public testnet & Broader field use \\
+Web wallet (PWA) & Yes & Vectors from the Python reference; unit and end-to-end tests against a local network; 53/53 tests and reproducible production build; used on the public testnet to receive and display an on-chain balance & Real-browser field testing beyond the recorded run; external review \\
+Android wallet & Yes & JVM tests against a real Python node; JVM/unit tests in repository; real-device online and offline use, including airplane-mode offline transfers & Rebuild/reproduce the APK in CI and broader device coverage; NFC and BLE field testing \\
+P2P across networks & Yes & IPv4/IPv6, seeds, DNS seeds, bootstrap lists, LAN discovery, TCP relay, backoff and diagnostics covered by tests; two independent Linux nodes on different Internet networks (hotspot and home Internet) connected through the relay, synchronized blocks and propagated transactions & Broader operator set, multiple public relays and seeds, continued observation under hostile Internet conditions \\
+Public testnet & \textbf{Operational} & Running on \texttt{auleon-\allowbreak testnet-\allowbreak b951ad1a}; real mining, synchronization, wallet use and on-chain transfers recorded (Section~\ref{sec:field}) & More independent operators, published seeds and bootstrap servers, longer observation \\
+External security audit & \textbf{Not yet} & --- & Required before large real value is at stake \\
+Mainnet & \textbf{Not launched} & Genesis bundle prepared as an unpublished draft; protocol and testnet operation validated & Explicit authorization, external audit, real hardware attestation, mainnet configuration/publication, name clearance (Section~\ref{sec:roadmap}) \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\subsection{Size of the test base}
+A static count of the repository (not a pass/fail report) finds roughly 521
+Python test functions, 60 JavaScript tests and 58 Kotlin tests, plus a
+multi-process smoke test and demonstration scripts. For release 1.0.0 the
+Python suite ran 693 passed (1 skipped), the local-testnet smoke test, which
+starts real node processes, passed all five of its steps (nodes connect;
+mining pays the miner; a transaction propagates and is mined; nodes converge
+and a late node synchronizes; the offline flow of vault, offline notes,
+\code{note_claim} and reconciliation), and the web-wallet suite passed 53/53
+with a reproducible production build. The Android JVM tests are present in
+the repository; the APK was not rebuilt in the automated verification
+environment. In addition to the automated suites, the public-testnet field
+validation of Section~\ref{sec:field} was performed between two independent
+computers and networks.
+
+\subsection{Known limitations}
+\begin{itemize}
+\item \textbf{Hardware attestation is simulated.} Offline protections that depend on tamper-resistant hardware are specified and tested only against a simulator. Without real hardware, software-key payments are kept shallow and small by receiver policy (Section~\ref{sec:verifier}).
+\item \textbf{No external security audit yet.} The test suites, local multi-process network and public-testnet runs reduce implementation risk but are not a substitute for an independent security audit, which remains required before large real value is at stake.
+\item \textbf{Public testnet is still a test network.} It may be restarted (a new genesis means a new \code{chain_id}), its coins carry no value, and it has been operated by a small number of nodes; broader operator participation, multiple public relays and published seed lists are still needed.
+\item \textbf{Android build/device result is operator-reported.} Real-device online/offline use, including airplane-mode offline transfers, was reported by the operators; the APK was not rebuilt in the automated verification environment, and AULN-012 (Android Keystore not bound to per-use user authentication) remains open.
+\item \textbf{Multi-hop offline payments are large.} A voucher is 2{,}543 bytes and each hop about 3.7\,KB, so a payment with several hops does not fit a single QR code; it needs animated QR, NFC or BLE (Section~\ref{sec:transport}). Animated QR was exercised on real Android devices in airplane mode; NFC and BLE paths still need broader field testing.
+\item \textbf{Offline payments are never final.} They remain pending until settled on-chain; residual risk is bounded by collateral and policy, not eliminated (Section~\ref{sec:econ}).
+\item \textbf{No history of received payments} in the Android wallet, which would need a per-address index on the node.
+\item \textbf{Name, ticker and logo are not cleared} for trademark or other rights.
+\end{itemize}
+
+\subsection{Release preparation: from testnet to mainnet}
+\label{sec:roadmap}
+
+The work still ahead is grouped into three distinct tracks. Nothing in the
+mainnet track is declared done until it is actually performed.
+
+\paragraph{A. Already completed (tests and field validation).}
+\begin{itemize}
+\item Automated suites green: Python 693 passed (1 skipped), local multi-process smoke test, web-wallet suite (53/53) and production build, Android JVM tests in the repository.
+\item Public testnet operational on \code{auleon-testnet-b951ad1a}, with the official genesis bundle and ML-DSA-44 signature verification.
+\item Real P2P communication demonstrated between two independent Linux computers on different Internet networks (mobile hotspot and home Internet) through the TCP relay, with block synchronization and transaction propagation.
+\item Real Proof-of-Work mining on the public testnet, with rewards received and chain height advancing.
+\item CLI and Web Wallet used for real sends and receipts; a 10~AULN on-chain transfer confirmed in block~4586 (20 confirmations) and recognized by the Web Wallet.
+\item Offline transfers exercised between Android devices in airplane mode, with on-chain settlement.
+\end{itemize}
+
+\paragraph{B. Mainnet configuration and publication (not yet done).}
+\begin{itemize}
+\item Commission an external security audit of consensus, offline payments and cryptographic usage, and fix the findings.
+\item Integrate real hardware attestation (secure element, TEE or StrongBox) in place of the simulator.
+\item Finalize and publish the mainnet genesis bundle (genesis, manifest, seed list, checksums, ML-DSA-44 signature) with its hash announced on an independent second channel.
+\item Publish mainnet seed lists, DNS seeds, bootstrap servers and relays operated by independent parties.
+\item Clear name, ticker and logo for trademark and other rights.
+\item Obtain explicit authorization for the mainnet launch after the blockers above are cleared; the mainnet is \textbf{not} published until then.
+\end{itemize}
+
+\paragraph{C. Software distribution and onboarding of new participants.}
+\begin{itemize}
+\item Publish reproducible release artifacts (source archive, Web Wallet build, Android APK) and run the defined Python, web-wallet and Android workflows in continuous integration with published results.
+\item Publish simple operator instructions (install, verify the bundled official networks, start a node, connect through relay/seeds, monitor health) and wallet instructions for end users.
+\item Broaden Android device coverage and field-test NFC and BLE offline transports.
+\item Grow the operator set: independent nodes, relays and seed servers, and continued observation of the public testnet under real Internet conditions.
+\end{itemize}
+
+% ============================================================
+\section{Purpose and Design Principles}
+
+\subsection{Self-Custody}
+Control over funds is determined by cryptographic authorization. A user who
+holds the private key associated with an unspent output can authorize its
+spending according to the protocol rules. The network maintains no user
+accounts, custodial balances or permission lists.
+
+\subsection{No Administrative Control Over Funds}
+The protocol contains no administrative transaction type, no privileged key
+and no blacklist in the consensus rules. Nobody can freeze, confiscate or
+reverse otherwise valid funds through the protocol.
+
+\subsection{Permissionless Participation}
+Participation requires neither registration nor approval. Anyone can
+generate a wallet, send and receive AULN, run a full node and independently
+validate the chain, mine, and build compatible software.
+
+\subsection{Independent Market Formation}
+AuLEØN is a monetary protocol, not an exchange or brokerage. It does not
+require a centralized exchange. Wallets, markets and payment integrations can
+be built by anyone and remain external to consensus.
+
+\subsection{Verifiable Rules}
+Monetary policy, transaction rules and consensus are publicly documented and
+independently verifiable. A participant can inspect the software, validate the
+chain and confirm whether any transaction or block complies with the protocol.
+
+% ============================================================
+\section{System Overview}
+\label{sec:overview}
+
+AuLEØN is a network of independent nodes that exchange transactions and
+blocks. The reference implementation is layered so that the rules (pure
+functions of state) are separated from storage, networking and user
+interfaces.
+
+\begin{figure}[h]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={draw=croc, rounded corners=2pt, minimum width=5.2cm, minimum height=0.8cm, align=center, fill=crocpale},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, croc}
+]
+\node[box] (crypto) {\textbf{crypto}: hashing, addresses (\code{auln3}), ML-DSA-44, keystore};
+\node[box, above=0.45cm of crypto] (rules) {\textbf{blockchain}: transactions, blocks, UTXO, vaults,\\ exposure rules, state root, ledger, chain};
+\node[box, above=0.45cm of rules] (cons) {\textbf{consensus}: Proof of Work};
+\node[box, above=0.45cm of cons] (node) {\textbf{node}: storage (SQLite), mempool, P2P, miner, HTTP API};
+\node[box, right=1.2cm of rules, fill=white] (off) {\textbf{offline}: vouchers, notes,\\ verifier, proofs};
+\node[box, right=1.2cm of node, fill=white] (wal) {\textbf{wallet / clients}:\\ HD wallet, CLI, web and Android wallets};
+\draw[arr] (crypto) -- (rules);
+\draw[arr] (rules) -- (cons);
+\draw[arr] (cons) -- (node);
+\draw[arr] (rules) -- (off);
+\draw[arr] (node) -- (wal);
+\end{tikzpicture}}
+\caption{Layered architecture. The rule layers perform no network or disk I/O.}
+\end{figure}
+
+\subsection{Node Independence}
+Each full node independently verifies every transaction and block. The UTXO
+set and the vault registry are \emph{derived state}: on every start the node
+rebuilds them from the stored blocks and revalidates everything, so the disk
+is never trusted. Nodes need no central server to learn the valid state, and
+any wallet can use any node because the API has no accounts or privileges.
+
+% ============================================================
+\section{Protocol Conventions}
+\label{sec:conv}
+
+\begin{itemize}
+\item \textbf{Integers only.} All monetary values are integers of \emph{units};
+$1\unit{AULN}=10^{8}$ units. Floating-point values are forbidden anywhere in
+the protocol.
+\item \textbf{Hash.} $\SHA$ is SHA-256, written as 64 lowercase hexadecimal characters.
+\item \textbf{Canonical JSON.} Transactions and blocks are hashed through a
+canonical JSON encoding: keys sorted, no spaces, ASCII-only output, no
+\code{NaN}. Parsing is strict: extra fields, wrong types and absurd sizes are
+rejected before any expensive verification.
+\item \textbf{Compact binary encoding.} A lossless, canonical binary
+re-encoding of the same object model (raw bytes for keys, signatures and
+hashes; a repeated input key stored once). A simple one-input, two-output
+transfer takes about 3{,}870 bytes instead of about 7{,}900 as JSON (the exact
+figures vary by a few bytes with the length of the \code{chain_id}). It is
+used for API submission, the peer-to-peer \code{txb} message and block
+storage. A decoded object must re-encode byte for byte, so each transaction
+has exactly one binary form.
+\item \textbf{Binary offline formats.} Vouchers and offline transactions use
+fixed layouts with big-endian integers, so serialization is unambiguous.
+\item \textbf{Domain separation.} Every hash or signature uses a distinct,
+versioned ASCII tag (Appendix~\ref{app:tags}), so a value valid in one context
+cannot be replayed in another.
+\end{itemize}
+
+\subsection{Network Identity}
+Each network has a \code{chain_id} of the form
+$\texttt{auleon-}\langle\mathit{name}\rangle\texttt{-}\langle\mathit{fp}\rangle$,
+where $\mathit{fp}$ is eight hexadecimal digits of a genesis fingerprint.
+Every transaction commits to the \code{chain_id} through its txid, and every
+offline message commits to
+$\SHA(\texttt{AULN-CHAIN-ID-V1}\cat \mathit{chain\_id})$, so no signed object
+is valid on another network. The coinbase additionally commits to the previous
+block hash, so two networks never share a coinbase txid.
+
+\subsection{Terminology}
+\begin{center}
+\small
+\begin{tabular}{L{2.6cm}L{11.2cm}}
+\toprule
+Term & Meaning \\
+\midrule
+Unit & Smallest value: $10^{-8}$ AULN. \\
+UTXO & Unspent transaction output. \\
+Vault & On-chain state that locks value and collateral to back offline payments. \\
+Slot & Unit of a vault; backs one root note of value \code{cap}. \\
+Collateral & Additional locked value that compensates victims of duplicity. \\
+Voucher & Promise signed by the vault's device key to pay one receiver from one slot. \\
+Note & Value bound to a single-use key; transferable offline in chains. \\
+Claim & On-chain transaction that settles a voucher or a note leaf. \\
+Checkpoint & Block header(s) carrying the vault-registry \code{state_root}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ============================================================
+\section{Monetary Unit and Issuance}
+\label{sec:money}
+
+\subsection{Currency Unit}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Currency name / ticker & AuLEØN / AULN \\
+Maximum supply & $100{,}000{,}000$ AULN ($10^{16}$ units) \\
+Decimal precision & 8 places (smallest unit $0.00000001$ AULN) \\
+Premine / allocations / authorities & 0 / 0 / 0 \\
+Minimum fee (default) & $1000$ units ($0.00001$ AULN) \\
+Fee-per-byte floor (default) & 1 unit per byte \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Issuance Through Mining}
+New units enter circulation only through block rewards:
+\[
+R(h)=\left\lfloor \frac{R_0}{2^{\lfloor h/H\rfloor}} \right\rfloor ,
+\qquad R(h)=0 \text{ if } \lfloor h/H\rfloor \ge 64 ,
+\]
+where $R_0$ is the initial reward and $H$ the halving interval in blocks. The
+coinbase of block $h$ may claim at most
+\[
+\min\bigl(R(h),\; S_{\max}-S_{h-1}\bigr) + \text{fees},
+\]
+where $S_{h-1}$ is the supply before the block, so total issuance can never
+exceed $S_{\max}$. Every node verifies this bound.
+
+\subsubsection*{Default public-network schedule}
+The genesis generator derives the schedule from the block time $T$ and a
+halving period of two years:
+\[
+H=\left\lfloor \frac{2\cdot 365\cdot 86400}{T}\right\rfloor,\qquad
+R_0=\left\lfloor \frac{S_{\max}}{2H}\right\rfloor ,
+\]
+which guarantees $\sum_h R(h)\le S_{\max}$. For the default $T=60$\,s this
+gives $H=1{,}051{,}200$ blocks and $R_0=4{,}756{,}468{,}797$ units
+($\approx 47.56468797$ AULN). Total scheduled issuance is
+$99{,}999{,}999.809424$ AULN. (These figures were recomputed from the
+formulas and agree with the genesis generator's schedule.)
+
+\begin{center}
+\small
+\begin{tabular}{rrr}
+\toprule
+Epoch (2 years each) & Block reward (AULN) & Cumulative share of cap \\
+\midrule
+1 & 47.56468797 & 50.00\,\% \\
+2 & 23.78234398 & 75.00\,\% \\
+3 & 11.89117199 & 87.50\,\% \\
+4 & 5.94558599 & 93.75\,\% \\
+5 & 2.97279299 & 96.88\,\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Supply Accounting}
+The supply invariant verified after every block is
+\[
+\sum \text{UTXO values} \;+\; \sum_{\text{vaults}}\bigl(\text{free caps}+\text{remaining collateral}\bigr)\;\le\;S_{\max}.
+\]
+Value locked in vaults stays in the count; collateral \emph{burned} on fraud
+leaves it, reducing the supply permanently.
+
+\subsection{No Premine}
+The genesis block contains zero allocations. Public-network genesis
+parameters list no authorities, and the consensus implementation refuses a
+Proof-of-Work parameter set that does. Genesis is only data and every node
+recomputes its hash.
+
+\subsection{Transaction Fees}
+The fee is implicit, $\mathrm{Fee}=\sum\mathrm{Inputs}-\sum\mathrm{Outputs}$,
+and satisfies
+\[
+\mathrm{Fee}\;\ge\;\max\bigl(\texttt{min\_fee},\;\texttt{min\_fee\_per\_byte}\times\mathrm{size}\bigr),
+\]
+where $\mathrm{size}$ is the length of the canonical JSON including signatures.
+The size term prices block space fairly: large transactions pay more than
+small ones. A simple transfer is about 7.9\,KB of canonical JSON, so its floor
+is about 7{,}900 units at the default rate. Claims and refunds pay a fixed fee
+equal to \code{min_fee} because they change state only once. Fees go to the
+miner through the coinbase.
+
+% ============================================================
+\section{Keys, Addresses and Wallets}
+\label{sec:keys}
+
+\subsection{Post-Quantum Signatures}
+Every signature in protocol~v3 is \textbf{ML-DSA-44}, the module-lattice
+signature scheme standardized in FIPS~204 (formerly Dilithium). A public key
+is 1{,}312 bytes, a signature 2{,}420 bytes, and a private key is derived from
+a 32-byte seed. The scheme covers ordinary transactions, vault device keys,
+per-slot note keys, hop signatures, vouchers and proofs of possession. There
+is no other signature scheme in the protocol, and a regression test scans the
+package and fails if any non-ML-DSA primitive appears. Signing is randomized
+(hedged). The cost of the scheme is bandwidth rather than computation:
+signing takes about 0.45\,ms and verification about 0.10\,ms in the reference
+implementation, and the compact binary encoding keeps the on-wire size low.
+The Python node and CLI use the ML-DSA implementation of the widely deployed
+\emph{cryptography} library; the web wallet uses a separate JavaScript
+implementation that has not been independently audited (Section~\ref{sec:status}).
+
+\subsection{Addresses}
+An address is derived from a public key $P$ as
+\begin{align*}
+h &= \SHA(\texttt{AULN-PK-V3}\cat \mathit{scheme\_id}\cat P),\\
+c &= \SHA(\texttt{AULN-ADDR-V3}\cat h)[0{:}4],\\
+\text{address} &= \code{auln3}\;\Vert\;\mathrm{base32}_{\text{lower, no padding}}(h\cat c),
+\end{align*}
+where $\mathit{scheme\_id}=1$ identifies ML-DSA-44 and $\mathrm{base32}$ is the
+RFC~4648 alphabet (\code{a-z2-7}); the encoding is \emph{not} Bech32. The hash
+$h$ is the \emph{full} 256-bit SHA-256 output. The scheme identifier is part of
+the hashed preimage, so any future scheme receives distinct addresses without
+ambiguity. Only the canonical string is valid (lowercase, correct checksum, no
+leftover bits); any single mistyped character is detected. A transaction
+input reveals $P$, and validity requires that $P$ hashes to the owning
+output's address.
+
+\subsection{Encrypted Keystore}
+Wallet files hold a 32-byte seed encrypted with \textbf{scrypt} (RFC~7914;
+$N=2^{17}$, $r=8$, $p=1$ by default, about 128\,MiB) and
+\textbf{AES-256-GCM}, with the address as authenticated data; the stored
+public key is checked against the decrypted seed. Passwords must have at least
+eight characters, files are written with mode \code{0600} and never overwrite
+an existing file, and passwords are never accepted on the command line.
+
+\subsection{Hierarchical Deterministic Wallet and Recovery Key}
+The wallet derives every key from one 32-byte master seed:
+\[
+\mathrm{seed}_i=\mathrm{HKDF\text{-}SHA256}\bigl(\mathrm{master},\;
+\text{salt}=\texttt{AULN-HD-SALT-V1},\;
+\text{info}=\code{AULN-HD-V1/}\cat i_{\text{u32 BE}}\bigr),
+\]
+(RFC~5869), and the ML-DSA-44 key pair of index $i$ is generated
+deterministically from $\mathrm{seed}_i$. Knowing one child key reveals
+neither the master nor its siblings. Change always goes to a \emph{new}
+address, and the wallet skips addresses already seen on the chain, so each
+address is spent once, which improves privacy and limits public-key exposure.
+After restoring, the wallet rediscovers used addresses with a gap limit of 20.
+Because ML-DSA is stateless, restoring a wallet from its recovery key can
+never reuse a one-time key.
+
+The \textbf{recovery key} is
+$\code{aulnk1-}\cat \mathrm{base32}(\mathrm{master}\cat
+\SHA(\code{AULN-RECOVERY-V1}\cat\mathrm{master})[0{:}4])$, grouped in blocks
+of four characters. It carries a checksum and a canonical form, so a mistyped
+character is detected.
+
+\subsection{Quantum-Era Design}
+\label{sec:pq}
+Everything that signs is post-quantum. Hashing (SHA-256 for addresses,
+identifiers, Merkle trees and Proof of Work) and the keystore retain at least
+128-bit security against Grover-type attacks. Addresses commit to a full
+256-bit hash, vault slot keys are published on-chain only as 32-byte
+commitments and revealed with the first hop, and offline note owners are hash
+commitments revealed only at spend time. The scheme identifier inside every
+address makes a move to a larger parameter set (ML-DSA-65 or ML-DSA-87) a new
+address type rather than a change to existing addresses.
+
+% ============================================================
+\section{Transactions and the UTXO Set}
+\label{sec:tx}
+
+AuLEØN uses the Unspent Transaction Output model. A transaction consumes
+existing outputs and creates new ones.
+
+\subsection{Format and Identity}
+A transaction is the JSON object
+\begin{center}
+\small
+\code{{version, chain_id, coinbase_height, kind, payload, inputs, outputs}}
+\end{center}
+with inputs \code{{txid, index, pubkey, signature}} and outputs
+\code{{value, address}}; \code{version} is $3$. Identity and signature are
+\begin{align*}
+\mathrm{txid} &= \SHA\bigl(\texttt{AULN-TXID-V3}\cat \mathrm{canon}(\text{body without signatures})\bigr),\\
+\mathrm{msg} &= \code{AULN-TX-SIGN-V3}\cat \mathrm{txid}.
+\end{align*}
+Every input is signed over the same message. Because the txid commits to the
+\code{chain_id}, the inputs and the outputs, a signature cannot be replayed on
+another network and a transaction cannot be altered without invalidating it.
+The signature bytes do not enter the txid, so identifiers are not malleable.
+
+Transaction kinds are \code{transfer}, \code{vault_open},
+\code{voucher_claim}, \code{vault_refund} and \code{note_claim}. A
+\emph{coinbase} has no inputs and carries a payload whose single field,
+\code{prev_hash}, is the previous block hash.
+
+\subsection{Validation of a Plain Transfer}
+\begin{enumerate}
+\item \code{version == 3}; \code{chain_id} equals the network's; at least one input and one output.
+\item At most \code{max_tx_inputs} inputs and \code{max_tx_outputs} outputs (default $256$ each) and \code{max_tx_size} bytes of canonical JSON (default $400{,}000$).
+\item Outputs: integer values, $0<v\le S_{\max}$, valid addresses, sum $\le S_{\max}$.
+\item Every input exists in the UTXO set; no outpoint repeats within the transaction.
+\item The input's public key hashes to the owning address and the ML-DSA-44 signature is valid.
+\item $\sum\mathrm{Inputs}\ge\sum\mathrm{Outputs}$ and the fee meets the floor.
+\item A spent coinbase output has matured by \code{coinbase_maturity} blocks (default $100$ on the public-network generator).
+\end{enumerate}
+Validation runs in a fixed, cheap-first order (structure before signatures),
+and any failure raises a single validation error type.
+
+\subsection{UTXO Set and Undo}
+The UTXO set is derived from the chain. Applying a block records an \emph{undo
+record}; reversing a block restores the exact previous state. Reorganizations
+rely on this, and an invalid block leaves no trace because application is atomic.
+
+\subsection{Double-Spending Prevention}
+An output is consumed at most once in the accepted history. Conflicting
+transactions can coexist in different mempools but only one can enter the
+chain; mempool policy is first-seen with no replacement.
+
+% ============================================================
+\section{Blocks and Consensus}
+\label{sec:consensus}
+
+\subsection{Block Structure}
+A block is a header and an ordered list of transactions. The header is
+\begin{center}
+\small
+\code{{height, prev_hash, timestamp, merkle_root, producer, nonce, meta, state_root}}
+\end{center}
+and the block hash covers only the header:
+\[
+\mathrm{hash}=\SHA\bigl(\texttt{AULN-BLOCK-HEADER-V3}\cat\mathrm{canon}(\mathrm{header})\bigr).
+\]
+\code{merkle_root} is the Merkle root of the transaction ids; blocks with
+repeated txids are rejected, which removes the ambiguity behind
+CVE-2012-2459. \code{state_root} commits to the vault registry after the
+block. In the genesis block \code{meta} holds the hash of the network parameters.
+
+\subsection{Block Validation}
+A block is accepted only if all of the following hold:
+\begin{enumerate}
+\item the height is the previous height plus one and \code{prev_hash} matches;
+\item the timestamp is strictly greater than the previous block's and at most $7200$\,s ahead of the receiver's clock;
+\item the transaction count is at most $2000$ and the canonical size at most \code{max_block_bytes} ($3{,}000{,}000$ bytes by default);
+\item the Merkle root matches and all txids are distinct;
+\item the Proof-of-Work condition holds;
+\item there is exactly one coinbase, in position $0$, with the correct height, \code{prev_hash} commitment, and value $\le\min(R(h),S_{\max}-S_{h-1})+\text{fees}$;
+\item every other transaction is valid against the state produced by the preceding transactions of the same block;
+\item the supply invariant holds and \code{state_root} equals the recomputed vault-registry root.
+\end{enumerate}
+Application is atomic: if any step fails the block leaves no change.
+
+\subsection{Proof of Work}
+A block is valid if $\mathrm{int}(\mathrm{hash})\le T_h$, where $T_h$ is the
+target for height $h$. In a Proof-of-Work network the producer and signature
+fields are empty; the reward goes to a coinbase address, so nothing identifies
+the miner at the consensus layer. The nonce is a 63-bit integer.
+
+\textbf{The target is not in the header.} It is derived from history, so
+nobody can declare a private difficulty. Every
+$I=\code{pow_retarget_interval}$ blocks the target is recomputed:
+\[
+\mathrm{expected}=(I-1)\cdot T_{\text{block}},\quad
+\mathrm{actual}=\mathrm{clamp}\Bigl(t_{h-1}-t_{h-I},\;\tfrac{\mathrm{expected}}{4},\;4\cdot\mathrm{expected}\Bigr),
+\]
+\[
+T_{h}=\min\Bigl(T_{\text{limit}},\;\max\bigl(1,\;\bigl\lfloor T_{h-1}\cdot\mathrm{actual}/\mathrm{expected}\bigr\rfloor\bigr)\Bigr).
+\]
+Each adjustment is limited to a factor of four in either direction. The
+default generator chooses $I=\min(2016,\;\lfloor 86400/T_{\text{block}}\rfloor)$,
+i.e.\ $1440$ blocks (one day) at a $60$\,s target. The difficulty algorithm is covered by unit and reorganization tests and
+the local multi-process testnet; it has not yet been observed under public
+network hash-power fluctuations.
+
+\subsection{Chain Selection and Reorganizations}
+The valid chain with the greatest \emph{accumulated work} wins, where the work
+of a block with target $T$ is $\mathrm{work}(T)=\lfloor 2^{256}/(T+1)\rfloor$.
+Blocks with a known parent that pass the stateless rules enter the block tree;
+only the active chain is applied to the ledger. When a side branch overtakes
+the active chain, the node undoes blocks back to the common ancestor and
+applies the new branch, validating each transaction. If the new branch is
+invalid, the previous chain is restored and the branch is marked invalid.
+Persistence of a reorganization is atomic. Blocks with an unknown parent are
+held as orphans (at most $100$) until the parent arrives. Mining rewards
+become spendable after \code{coinbase_maturity} blocks.
+
+\subsection{Mining}
+Mining runs in worker threads that read an immutable header template, rebuilt
+every 20\,s to include new transactions or when the tip changes. All state
+mutations happen on the node's single event loop, so there are no data races.
+The mining loop is resilient: an isolated error is logged and retried. The
+signing key never lives on the node; mining takes only a reward address.
+The reference miner is written in Python and is intended for test networks;
+competitive mining on a public network would need optimized miner software.
+
+\subsection{Genesis}
+A public network's genesis block has height $0$, zero allocations and
+\code{meta} equal to the hash of the network parameters. Every node recomputes
+the genesis hash and refuses peers with a different genesis or \code{chain_id}.
+Genesis bundles (genesis, manifest, seed list, checksums, optional detached
+signature) can be verified against a hash announced on an independent channel.
+
+% ============================================================
+\section{Peer-to-Peer Network and Interfaces}
+\label{sec:p2p}
+
+\subsection{Transport and Messages}
+Nodes talk over TCP. A message is a 4-byte big-endian length followed by UTF-8
+JSON \code{{"t": type, "d": data}}. Message types: \code{version},
+\code{verack}, \code{ping}, \code{pong}, \code{getaddr}, \code{addr},
+\code{inv}, \code{getdata}, \code{block}, \code{tx}, \code{txb},
+\code{getblocks}, \code{blocks}, \code{getmempool}. The \code{txb} message
+carries a transaction in the compact binary form and is sent only to peers
+that advertise the \code{txbin1} capability. The peer-to-peer protocol number is $3$.
+
+\subsection{Handshake and Synchronization}
+\code{version} carries the protocol number, \code{chain_id}, genesis hash, a
+random nonce, height, accumulated work, listening port, an agent string and
+capabilities. Peers with a different genesis or \code{chain_id}, a
+self-connection or a duplicate are dropped. Synchronization is locator-based:
+\code{getblocks} returns up to 500 blocks or 2\,MiB per batch. New blocks and
+transactions propagate through \code{inv} / \code{getdata}. Peer discovery
+combines \code{getaddr} / \code{addr} gossip, a persisted peer list and
+configurable seeds; seeds are replaceable starting points, never authorities.
+The handshake also carries the network label, and a peer with a different
+network, genesis or \code{chain_id} is refused before any block is exchanged.
+
+\subsection{Connectivity Across Different Networks}
+\label{sec:connectivity}
+Nodes on different networks (home NAT, mobile carrier CGNAT, data centres)
+connect through complementary mechanisms, all carrying the same P2P protocol
+and subject to the same handshake validation:
+\begin{itemize}
+\item \textbf{IPv4 and IPv6.} The listener binds dual-stack where the operating system allows it; IPv4 and IPv6 literals and host names are accepted as seeds, and host names are resolved over both address families (explicit \code{AF_INET} and \code{AF_INET6} queries are merged with the \code{AF_UNSPEC} result, so both A and AAAA records become candidates). LAN discovery also uses an IPv6 socket where available.
+\item \textbf{Multiple seeds, DNS seeds and bootstrap lists.} Any number of IPv4/IPv6 seeds can be configured, plus host-name DNS seeds resolved periodically and HTTP(S) bootstrap peer lists fetched at startup and when outbound peers are scarce. Bootstrap entries are hints only: the address book's admission rules apply and every peer must still complete the handshake.
+\item \textbf{TCP relay for blocked inbound connections.} A node behind NAT or CGNAT can keep a registration open on a relay and be paired with a dialer of the \emph{same} \code{chain_id}, genesis and network. After pairing, the relay only pipes raw bytes; the two nodes run the normal \code{version}/\code{verack} handshake and block/transaction protocol over the pipe. The relay holds no chain state, sees no keys or transaction contents, and cannot connect two different networks. Relayed peers are marked as such, are not gossiped through PEX, and do not consume direct outbound slots.
+\item \textbf{NAT traversal where possible.} A node can announce a public address (manual port forwarding or static IP) and can request a best-effort UPnP IGD port mapping, removed on shutdown. Where UPnP or forwarding is unavailable (symmetric NAT, CGNAT, mobile hotspots), the relay is the fallback.
+\item \textbf{Automatic reconnection.} Each address has its own exponential backoff (5\,s up to 5\,min) and a single in-flight dial; last good outbound peers are persisted as anchors and retried first after a restart. After a connectivity loss, the node keeps retrying seeds, known peers, bootstrap lists and relays without increasing dial frequency.
+\item \textbf{Diagnostics.} Connection failures are classified as \code{timeout}, \code{refused}, \code{dns}, \code{handshake} or \code{other}; counters and a bounded history of recent failures are exposed in the status API, and a standalone diagnostic tool reports DNS (IPv4/IPv6), TCP and full handshake results for any endpoint. A TCP connection alone is never treated as success: only a completed, compatible handshake yields a peer.
+\end{itemize}
+The cross-network path was validated in real operation between two computers
+on different Internet networks through the TCP relay (Section~\ref{sec:field}).
+
+\subsection{Mempool}
+The mempool accepts transactions valid against the current chain state, is
+first-seen with no replacement, holds up to $5000$ transactions or $20$\,MB,
+evicts the lowest fee per byte when full, and revalidates everything after
+each block or reorganization, returning transactions from undone blocks.
+Unconfirmed transactions older than a configurable local policy age (default
+14 days; not a consensus rule) are dropped by a periodic maintenance task, so
+stale low-fee transactions do not occupy the pool indefinitely.
+
+\subsection{Network Defenses}
+\begin{itemize}
+\item \textbf{Size limits:} 4\,MiB per message in general, 16\,KiB before the handshake, and smaller caps per type.
+\item \textbf{Per-peer rate limits:} messages per second overall and per type, and bytes per second (sustained 4\,MiB/s, burst 16\,MiB). Honest synchronization is protected: requests are delayed rather than dropped, and blocks the node itself requested are exempt from the byte limit.
+\item \textbf{Misbehavior scoring:} points decay over time; at 100 points the host is banned for one hour.
+\item \textbf{Connection limits:} total inbound and outbound caps, per-IP and per-network-group inbound caps (/16 for IPv4, /32 for IPv6), rate limits on new connections, a cap on sockets in handshake and a hard 20\,s handshake deadline. Reconnection uses exponential backoff from 5\,s to 5\,min.
+\item \textbf{Eclipse-resistance measures:} outbound connections are spread over distinct network groups, the address table is bounded and group-diverse, a \code{getaddr} cooldown and periodic refresh limit gossip abuse, and \emph{anchor} peers (the last good outbound peers) are reconnected first after a restart.
+\item \textbf{Application limits:} at most 1000 \code{inv}, 200 \code{getdata} and 100 \code{addr} entries per message.
+\end{itemize}
+These defenses are implemented, unit-tested and exercised during public
+testnet operation, including connections established through the TCP relay.
+
+\subsection{HTTP/JSON API}
+The node exposes a small JSON API, bound to \code{127.0.0.1} by default, with
+read-only routes for status, parameters, peers, mempool, blocks, transactions,
+addresses and vaults, and one write route to submit a transaction as JSON or in
+compact binary form (Appendix~\ref{app:api}). There are no accounts, keys or
+privileges. Requests are rate-limited per IP before the body is read, bodies
+and headers are size-capped, concurrent connections are capped, slow clients
+time out after 20\,s, and errors never echo internals. The API can be served
+over TLS or behind a TLS-terminating reverse proxy.
+
+\subsection{Logging}
+Logs have levels and size-based rotation. They never record message or
+transaction bodies, passwords, seeds, private keys or recovery keys, and every
+line passes a redaction filter as defense in depth.
+
+% ============================================================
+\section{Offline Payments}
+\label{sec:offline}
+
+AuLEØN lets two parties transfer value while at least one of them is
+disconnected, with explicitly bounded risk and deterministic, publicly
+verifiable settlement when the network is reachable again. The design has
+three parts: \emph{vaults} lock value and collateral on-chain; \emph{vouchers}
+and \emph{notes} carry that value offline; \emph{claims} settle it on-chain.
+All three parts are implemented and were exercised end to end on the public
+testnet and between two Android devices in airplane mode
+(Sections~\ref{sec:status} and~\ref{sec:field}).
+
+\subsection{Protocol Guarantees}
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[Guaranteed by the protocol.]
+(G1) A vault's value cannot be spent online in parallel: it is locked in the
+registry. (G2) Each slot pays its full value at most once. (G3) A voucher is
+valid only for the receiver, request and network it was issued for. (G4) A
+receiver can verify authenticity and the vault's existence without internet.
+(G5) Settlement is deterministic: all nodes reach the same result. (G6) Whoever
+is harmed by duplicity is compensated from the slot's collateral, within fixed
+limits. (G7) The owner is never harmed by a receiver; if the device is lost,
+the balance returns after the claim window.
+\end{description}
+
+Offline payments are never shown as confirmed. The receiver-side state machine is
+\[
+\texttt{RECEIVED\_OFFLINE}\to\texttt{SETTLING}\to\texttt{CONFIRMED}(n)\to\texttt{FINAL},
+\]
+with end states \code{CONFLICT_REJECTED}, \code{COMPENSATED}, \code{LOSS} and
+\code{EXPIRED}, and the settlement deadline is always displayed.
+
+\subsection{Vaults}
+\label{sec:vaults}
+A \emph{vault} locks value and collateral on-chain. It is created by a
+\code{vault_open} transaction whose inputs fund
+\[
+\sum_i\bigl(\mathrm{cap}_i+\mathrm{col}_i\bigr)+\text{outputs}+\text{fee},\qquad
+\mathrm{col}_i=\Bigl\lceil \mathrm{cap}_i\cdot\rho/100\Bigr\rceil ,
+\]
+where $\rho\ge\rho_{\min}$ is the collateral percentage. The payload carries
+the device key $D$ (ML-DSA-44), the list of slot caps, the collateral
+percentage, the time to live, a refund address, optional per-slot key
+\emph{commitments}, and a \emph{proof of possession}: a signature by $D$ over
+the transaction body (domain \texttt{AULN-VAULT-POP-V2}), so nobody can
+register someone else's key.
+
+\begin{center}
+\small
+\begin{tabular}{L{5.4cm}L{8.2cm}}
+\toprule
+Parameter (default) & Meaning \\
+\midrule
+\code{vault_max_slots} = 64 & bounds state per vault \\
+\code{vault_collateral_min_pct} = 100 & minimum $\rho$ is 100\,\% \\
+\code{vault_ttl_min_blocks} & about one day of blocks \\
+\code{vault_ttl_max_blocks} & about 30 days of blocks \\
+\code{claim_window_blocks} & about 7 days of blocks, after expiry \\
+\code{min_voucher} (0 $\Rightarrow$ $10\times$ \code{min_fee}) & floor per claim \\
+\code{vault_max_value} = 100{,}000{,}000 AULN (= max supply) & value cap per vault \\
+\code{max_compensations_per_slot} = 16 & rule R9 \\
+\bottomrule
+\end{tabular}
+\end{center}
+At the generator's 60\,s block time the three time parameters are $1{,}440$,
+$43{,}200$ and $10{,}080$ blocks; they scale with block time so wall-clock
+durations are preserved.
+
+\paragraph{Deadlines.} With $e=\mathrm{opened}+\mathrm{ttl}$ the expiry
+height, the \emph{claim limit} is $L=e+\code{claim_window}$. A claim is valid
+in a block of height $\le L$; a refund is valid in a block of height $>L$.
+There is deliberately \textbf{no early close}: an owner able to close a vault
+early could pay offline and then withdraw the balance before the receiver
+synchronizes. Anyone wanting early recovery opens vaults with a short TTL.
+
+\paragraph{Registry state.} Each node keeps, per vault, the owner parameters,
+state (\code{OPEN}/\code{CLOSED}), a \code{fraud} flag and, per slot: cap,
+remaining collateral, paid amount, the occupying voucher hash, the slot key
+commitment, total compensated, and for note slots the map of spent notes and
+settled leaves. The registry is derived from the chain, rebuilt on load, and
+has undo records for reorganizations.
+
+\subsection{Vouchers}
+\label{sec:vouchers}
+A voucher is a promise signed by $D$: ``slot $i$ of vault $V$ pays $a$ to
+receiver $R$''. Its binary layout is fixed.
+
+\begin{center}
+\small
+\begin{tabular}{rrl}
+\toprule
+Offset & Bytes & Field \\
+\midrule
+0 & 1 & version (2) \\
+1 & 32 & chain-id hash \\
+33 & 32 & vault id \\
+65 & 2 & slot (u16) \\
+67 & 8 & amount (u64) \\
+75 & 32 & receiver address hash \\
+107 & 16 & request id (random, chosen by the receiver) \\
+\midrule
+ & 123 & \textbf{body} \\
+123 & 2420 & ML-DSA-44 signature by $D$ \\
+\midrule
+ & \textbf{2543} & voucher \\
+\bottomrule
+\end{tabular}
+\end{center}
+The signature covers $\texttt{AULN-VOUCHER-V2}\cat\mathrm{body}$ and the
+voucher identity is
+$\mathrm{voucher\_id}=\SHA(\texttt{AULN-VOUCHER-ID-V2}\cat\mathrm{body})$
+\emph{without the signature}, so a third party cannot re-submit the same
+voucher under another valid signature.
+
+A \code{voucher_claim} transaction has no inputs, one output
+$(\mathrm{amount}-\code{min_fee})\to R$, and a fixed fee. Anyone may submit it.
+If the slot is free the claim pays from the cap; if the slot is already
+occupied by a different voucher the claim is a \emph{conflict} and is paid
+from the collateral (Section~\ref{sec:exposure}), marking the vault as
+fraudulent. The same voucher is never settled twice.
+
+\subsection{Transferable Notes}
+\label{sec:notes}
+Vouchers pay one receiver. \emph{Notes} let value received offline be passed
+on offline, forming a chain $\text{slot}\to t_1\to t_2\to\cdots$ of limited depth.
+
+\paragraph{Notes and identifiers.} The slot's root note has value \code{cap},
+owned by the slot's own single-use key, committed on-chain at vault opening as
+a 32-byte commitment and revealed only with the first hop.
+\begin{align*}
+\mathrm{root}(V,s) &= \SHA(\texttt{AULN-NOTE-ROOT-V1}\cat V\cat s_{\text{u16}}),\\
+\mathrm{child}(\mathrm{txid},j) &= \SHA(\code{AULN-NOTE-V1}\cat \mathrm{txid}\cat j_{\text{u8}}),\\
+\mathrm{owner}(\text{kind},P)&=\SHA(\code{AULN-NOTE-OWNER-V2}\cat \text{kind}\cat P).
+\end{align*}
+The owner of a note output is a \emph{hash commitment} to a key; the public key
+is revealed only at the moment the note is spent.
+
+\paragraph{Offline transaction.} It spends one note and creates one to four
+outputs, each either a \textsc{note} (can be re-transferred) or an
+\textsc{address} (final). Conservation is exact: the outputs sum to the spent
+note's value, and there is no offline fee.
+
+\begin{center}
+\small
+\begin{tabular}{rrl}
+\toprule
+Offset & Bytes & Field \\
+\midrule
+0 & 1 & version (2) \\
+1 & 32 & chain-id hash \\
+33 & 32 & vault id \\
+65 & 32 & spent note id \\
+97 & 8 & value of the spent note (u64) \\
+105 & 1 & number of outputs $n\in[1,4]$ \\
+106 & $41n$ & outputs: value (u64), kind (u8: 1 note, 2 address), owner (32) \\
+$106+41n$ & 16 & request id \\
+\midrule
+ & $122+41n$ & total (163--286 bytes) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The transaction id is $\SHA(\texttt{AULN-OTX-ID-V2}\cat\mathrm{body})$ and the
+signature, by the key owning the spent note, is over
+$\texttt{AULN-OTX-SIG-V2}\cat\mathrm{body}$. A \emph{hop} bundles the
+transaction, the signer's public key (1{,}312 bytes) and the ML-DSA-44
+signature (2{,}420 bytes), about 3.7\,KB in binary. A \emph{payment} is the
+vault proof, the chain of hops (at most 8) and the index of the leaf output.
+
+\begin{figure}[h]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}[
+    life/.style={dashed, gray},
+    msg/.style={-{Stealth[length=2.4mm]}, thick, croc},
+    lab/.style={font=\footnotesize, align=center, text width=3.9cm, above=1pt}
+]
+\foreach \x/\n in {0/{Chain (online)}, 4.4/{Alice}, 8.8/{Bob}, 13.2/{Carlos}} {
+  \node at (\x,0) {\textbf{\n}};
+  \draw[life] (\x,-0.35) -- (\x,-9.2);
+}
+\draw[msg] (4.4,-1.6) -- (0,-1.6);
+\node[lab] at (2.2,-1.6) {vault\_open\\(slot 30 + collateral)};
+\draw[msg] (4.4,-3.3) -- (8.8,-3.3);
+\node[lab] at (6.6,-3.3) {$t_1$: root $\to$ note\\for Bob};
+\draw[msg] (8.8,-5.0) -- (13.2,-5.0);
+\node[lab] at (11.0,-5.0) {$t_2$: 10 to Carlos,\\20 change to Bob};
+\node[font=\footnotesize, align=center] at (11.0,-6.1) {Carlos verifies locally:\\proof, signatures, depth, level};
+\draw[msg] (13.2,-7.5) -- (0,-7.5);
+\node[lab, text width=6cm] at (6.6,-7.5) {note\_claim (chain of hops)};
+\draw[msg] (0,-8.8) -- (13.2,-8.8);
+\node[lab, text width=6cm] at (6.6,-8.8) {leaf paid; slot state updated};
+\node[font=\footnotesize, gray, anchor=east] at (-0.5,-3.3) {offline};
+\node[font=\footnotesize, gray, anchor=east] at (-0.5,-7.5) {online};
+\end{tikzpicture}}
+\caption{A chained offline payment. Everything between the two online phases involves no network access.}
+\end{figure}
+
+\subsection{On-Chain Settlement: \texttt{note\_claim}}
+\label{sec:noteclaim}
+\code{note_claim} settles one address leaf of an offline chain in a slot that
+has its own key. The payload is
+\code{{vault_id, slot, leaf, hops:[{tx,key_type,pubkey,sig}]}}.
+
+\paragraph{Chain verification.} The chain has 1 to 8 hops from the right
+network and vault; the first hop spends the slot's root note with value
+\code{cap} and is signed by the slot key (whose commitment matches the one
+recorded on-chain); each subsequent hop spends a note output of the previous
+one and is signed by the key whose commitment is that output's owner; value is
+exactly conserved; all signatures verify. The leaf is an \textsc{address}
+output of value at least $\max(\code{min_voucher},\code{min_fee}+1)$.
+
+\paragraph{Slot state and conflicts.} For each slot the registry records which
+offline transaction spent each note and which leaves were settled, committed in
+the state root through a digest
+$\SHA(\texttt{AULN-NOTESTATE-V1}\cat\text{spends}\cat\text{settled})$. A claim
+is \emph{conflict-free} if every hop is new or identical to the recorded one;
+it then pays the leaf value from the deposit, and distinct leaves of the same
+consistent tree settle normally (conservation guarantees that their sum cannot
+exceed the cap). A claim is a \emph{conflict} if some hop spends a note already
+spent by a different offline transaction; the losing branch is compensated from
+the collateral under the exposure rules and the vault is marked fraudulent.
+Order of payment is the order on the chain. Up to 64 leaves can be settled per slot.
+
+\subsection{Collateral Exposure Rules}
+\label{sec:exposure}
+When a claim loses a race, the compensation is a pure function of on-chain
+state and of the claim. For a slot with cap $C$, initial collateral
+$K=\lceil C\rho\rceil$ and a contested note of value $v$:
+
+\begin{center}
+\small
+\begin{tabular}{cL{12.2cm}}
+\toprule
+Rule & Statement \\
+\midrule
+R1 & The sum of the slot's compensations never exceeds its remaining collateral. \\
+R2 & For each contested note, the sum of compensations never exceeds that note's value. \\
+R3 & The same claim is compensated at most once; resubmission is refused. \\
+R4 & Each compensation is at most the value of the claimed leaf. \\
+R5 & Payment order is the order of application on the chain. \\
+R8 & A compensation below the minimum is refused (dust and state growth). \\
+R9 & At most \code{max_compensations_per_slot} (16) compensations per slot. \\
+\bottomrule
+\end{tabular}
+\end{center}
+The compensation is
+$\min(\text{leaf value},\ \text{collateral left},\ v-\text{already compensated})$.
+
+\paragraph{Enforced invariants.} For every slot, total outflow is at most
+$C+\min(K,C)$; for every vault, total outflow is at most the value locked at
+opening; every claim is paid at most once; locked value never goes negative;
+and supply is conserved.
+
+\paragraph{Example.} $C=10$, $\rho=300\,\%$ ($K=30$). Voucher A of 10 occupies
+the slot. Voucher B of 7 is compensated 7. Voucher C of 7 receives 3 (R2: 3 of
+the contested value remain). Voucher D of 5 is refused (R2). The remaining
+collateral, 20, is burned at refund. (The project's demonstration scripts
+reproduce this behavior: the second victim is compensated in full, the next
+receives only the remainder, the next is rejected, and the unspent collateral
+is burned at refund, reducing the supply.)
+
+\subsection{Refund}
+\code{vault_refund} requires no signature and can be submitted by anyone in a
+block after the claim limit $L$. It returns to the refund address the unpaid
+caps plus the remaining collateral if no fraud occurred; if the vault is
+fraudulent the remaining collateral is \emph{burned}. A fixed fee is deducted
+from the total.
+
+\subsection{The Receiver's Offline Verifier}
+\label{sec:verifier}
+A receiver decides whether to accept a note payment \emph{without network
+access}. The verifier proves, in order:
+\begin{enumerate}
+\item \textbf{Vault and slot.} The vault proof verifies against a checkpoint not older than the latest one the receiver has seen; the vault is open, not fraudulent, the slot was free at the checkpoint and has its own key, and enough time remains to settle (a margin of 48\,h by default, estimated from the receiver's \emph{own} clock; the payer's clock is never trusted).
+\item \textbf{Each hop.} Right network and vault, expected spent note and value, exact conservation, the signer owns the spent note, a valid ML-DSA-44 signature, contiguous chaining.
+\item \textbf{The leaf is the receiver's.} Either a note for the receiver's key or an address of the receiver, and the request id matches the receiver's request.
+\item \textbf{Level and policy.} The level is that of the worst hop. Software-key payments are kept shallow (depth 1 by default); by default there is no fixed value cap, the accepted value being bounded by the vault slot's real value. Attested single-use keys allow greater depth (depth 3 by default). Limits remain configurable in the receiver policy.
+\item \textbf{Local memory.} The receiver records which offline transaction it saw spend each note and writes this before acknowledging the payer (write-ahead).
+\end{enumerate}
+The result is always \code{RECEIVED_OFFLINE}, a pending state that
+settles on-chain once the receiver is online.
+
+\begin{warnbox}
+\textbf{Hardware attestation is simulated.} Attestation of single-use keys is
+specified and tested against a software simulator, but \emph{no real
+secure-element, TEE or StrongBox integration exists yet}. A device with
+compromised hardware could sign the same note twice; two receivers could then
+both accept it offline, and the conflict would appear only at settlement,
+where the collateral compensates under rules R1--R9. The verifier does not
+prevent this and does not promise to.
+\end{warnbox}
+
+\subsection{Transport of Offline Payments}
+\label{sec:transport}
+Because a voucher is 2{,}543 bytes and every hop about 3.7\,KB, a payment with
+several hops does not fit a single QR code. The wallets therefore carry
+payments in numbered, CRC-protected frames that can be shown as an animated QR
+sequence, and the Android code also contains NFC (NDEF) and Bluetooth LE
+transports. The framing, chunking and checksum logic is tested in software on
+the JVM and in JavaScript, and the animated-QR path was \textbf{exercised
+between two real Android devices in airplane mode} (maintainer report; not
+independently reproduced in the release environment): the receiver scanned
+every frame, reassembled the payload and verified it locally before accepting
+the payment. NFC and BLE paths remain available for larger payloads and need
+broader field testing.
+
+\subsection{State Root, Checkpoints and Vault Proofs}
+\label{sec:proofs}
+Every block header carries a \code{state_root}: a two-level Merkle commitment
+to the vault registry, recomputed and checked by every node.
+\begin{align*}
+\mathrm{state\_root}&=\SHA\bigl(\texttt{AULN-VAULT-ROOT-V1}\cat n_{\text{vaults}}\cat\mathrm{top}(\text{vault leaves, sorted by id})\bigr),\\
+\mathrm{vault\_leaf}&=\SHA(\texttt{0x00}\cat\mathrm{chain}\cat V\cat\mathrm{static}\cat\mathrm{state}\cat\mathrm{fraud}\cat\mathrm{slots\_root}),\\
+\mathrm{slots\_root}&=\SHA\bigl(\code{AULN-SLOTS-V1}\cat n_{\text{slots}}\cat\mathrm{top}(\text{slot leaves})\bigr).
+\end{align*}
+Leaves and internal nodes use different prefixes, element counts enter the
+commitment, the leaf includes a network hash so a proof from one network is
+useless on another, and trees are padded to a power of two with a fixed filler.
+
+\paragraph{Incremental computation.} The reference implementation caches each
+vault's leaf, patches the Merkle tree only along the paths of changed vaults,
+and returns the previous root in constant time when nothing changed. According
+to the project's measurements, with 1{,}000 vaults of 16 slots the call dropped
+from about 110\,ms to about 0.3\,ms after a single vault changed, with
+byte-identical results.
+
+\paragraph{Checkpoints on Proof-of-Work networks.} A checkpoint is a
+\emph{header chain}: the state header $h_0$ followed by $k$ linked descendants,
+each satisfying $\mathrm{int}(\mathrm{hash})\le \mathit{max\_target}$, with
+increasing timestamps. $h_0$ carries the \code{state_root} the proof is
+built against. The \emph{receiver} chooses how much work it demands:
+$\mathit{max\_target}=\min(T_{\text{limit}},\text{the target learned from a trusted node})$,
+with $k\ge 6$ by default, and keeps the newest checkpoint it has seen,
+rejecting older proofs. The security of an offline receiver therefore rests
+on the work behind the checkpoint it chose to trust; this was exercised on a
+local testnet and, per the maintainer, between two Android devices offline.
+
+A \emph{vault proof} is a checkpoint plus the static vault parameters, the
+state, the slot record and two Merkle paths. It verifies in about a fifth of a
+millisecond and is about 5.4\,KB of JSON on a PoW network ($k=6$).
+
+\subsection{Owner Reconciliation}
+\label{sec:reconcile}
+The owner's wallet keeps a \emph{journal} of the root notes it signed and
+compares it with the chain. Each slot is reported as \code{UNUSED},
+\code{OUTSTANDING}, \code{PARTIAL}, \code{SETTLED} or \code{LAPSED} (window
+closed with something unsettled: the value returns to the owner), with flags
+\code{DIVERGENT}, \code{CONFLICT} and \code{DOUBLE_ISSUED}. The refund
+projection uses the same arithmetic as consensus, and tests compare it with the
+real minted refund in randomized scenarios. The node's \code{/api/vault} and
+\code{/api/vaults} endpoints and the \code{vaults}, \code{reconcile} and
+\code{vault-refund} CLI commands support this workflow.
+
+\subsection{Economics of Collateral}
+\label{sec:econ}
+Consider an owner who issues $m\ge2$ vouchers of value $C$ from one slot of
+cap $C$ and collateral $K=\rho C$ ($\rho\ge1$). After settlement the first
+claimant receives $C$ from the deposit and the remaining claimants share at
+most $\min(K,C)=C$ from the collateral (R1, R2); the rest of the collateral is
+burned. The owner's outlay is $C+K$ and the goods obtained are $mC$, so
+\[
+\text{owner net}=(m-1-\rho)\,C ,
+\]
+which is positive only if $m>1+\rho$. Higher collateral raises this threshold
+through the burn. Receiver policy (per-note value caps, shallow depth for
+software keys), the vault cap and the short synchronization horizon further
+bound exposure. Collateral turns duplicity into a priced, bounded and
+publicly settled event. These economics are analytical; they have not been
+tested against real adversaries.
+
+% ============================================================
+\section{Privacy and Censorship Resistance}
+
+\subsection{Transparent, Verifiable Ledger}
+The UTXO design is publicly verifiable: transactions reveal inputs, outputs
+and amounts, and a spending input reveals its public key. Wallets reduce
+linkage by never reusing receiving or change addresses and by using a fresh
+address for every receipt. Offline notes hide their key behind a hash
+commitment until spending.
+
+\subsection{Censorship Resistance}
+A permissionless network of independent nodes and miners makes censorship
+harder: there is no administrative transaction type, no blacklist and no
+privileged key in consensus, any participant can run a node or mine, and any
+wallet can use any node.
+
+% ============================================================
+\section{Client Software and Operation}
+
+\subsection{Reference Node}
+A full node (\code{python -m auleon.node.main}) combines storage, the
+mempool, the P2P layer, an optional miner and the HTTP API in a single event
+loop. Blocks are stored in SQLite (write-ahead logging, full synchronous mode)
+in the compact binary form; the UTXO set and vault registry are rebuilt and
+revalidated at startup. Startup errors produce clear messages and distinct exit
+codes.
+
+\subsection{Wallets}
+The \textbf{command-line wallet} creates encrypted keystores and HD wallets,
+shows the recovery key, discovers addresses, builds fee-correct transactions
+(largest-first coin selection, change to a new address, fees computed from the
+post-quantum transaction size), restores from the recovery key, and offers the
+vault commands of Section~\ref{sec:reconcile}.
+
+The \textbf{web wallet} (a progressive web app) implements the same HD
+derivation, canonical JSON, transaction construction and ML-DSA-44 signing in
+the browser and keeps keys on the device. Its protocol core is checked against
+vectors produced by the Python reference. The code also contains an offline
+module (vaults, vouchers, notes, verifier, proofs, animated-QR framing) and
+automated end-to-end tests against a local network, including a browser test
+that creates, funds, sends from, locks and restores a wallet from its recovery
+key. It has been tested end to end against a local network and operated on the
+public testnet, where it received an on-chain transfer of 10~AULN and displayed
+the resulting balance (Section~\ref{sec:field}); independent field use
+continues, and its ML-DSA library (\emph{@noble/post-quantum}, version 0.7.1)
+has not been independently audited.
+
+The \textbf{Android wallet} (Kotlin, Jetpack Compose) is an online and
+offline self-custodial wallet for Android. Online features: it creates or restores a wallet from the
+recovery key, shows the balance, receives to a fresh address (with QR and
+optional amount request), sends after reviewing amount and fee, scans payment
+QR codes, and gates sending and key display behind fingerprint, face or screen
+lock. The seed is encrypted by a non-exportable Android Keystore key and
+excluded from backups. Offline features: vault opening, quick offline send
+(automatic vault opening, proof retrieval and payment generation), offline
+receive, the receiver's verifier, local anti-double-spend memory, owner
+reconciliation, on-chain settlement and the animated-QR, NFC and BLE transports
+of Section~\ref{sec:transport}.
+
+\textbf{Android verification status.} The protocol core, including the
+offline core, is tested on the JVM against vectors produced by the Python
+reference, and the core and API client have passed a test against a real local
+Python node (the node accepts Kotlin-made signatures). The app was built with Gradle and run on real Android devices: the online
+wallet, the QR scanner, the offline receive/verify flow and offline transfers
+between two devices in airplane mode were exercised, followed by on-chain
+settlement (Section~\ref{sec:field}). The automated verification environment
+did not rebuild the APK or rerun the device tests. Real Android hardware
+attestation, a history of received payments (which would need a per-address
+index on the node) and TLS pinning are not included.
+
+\subsection{Network Tooling}
+A genesis generator produces a fair-launch Proof-of-Work genesis with no
+premine and no authorities. A release tool creates and verifies genesis bundles
+(genesis, manifest, seed list, checksums, optional detached signature). A
+local-network launcher starts connected nodes and a miner in separate
+processes. A faucet and a network monitor serve test networks, and a smoke test
+exercises the whole path---mining, propagation, convergence, late-node sync,
+vault, chained offline payment, \code{note_claim} on a different node,
+reconciliation---locally or against remote nodes. The smoke test completes all
+of its steps locally and the same flows were exercised on the public testnet
+during field validation (Section~\ref{sec:field}). Tools for running a relay
+server, a bootstrap peer-list server, connection diagnostics and health
+monitoring are included with the reference software.
+
+% ============================================================
+\section{Security Properties}
+\label{sec:security}
+
+\subsection{What Every Node Enforces}
+Enforced by every node in the reference implementation and covered by automated tests:
+\begin{itemize}
+\item supply never exceeds the cap and no coin is created outside the coinbase;
+\item integer-only arithmetic everywhere;
+\item every note or slot pays at most once from its deposit;
+\item a double spend of an offline note is detected at settlement and the losing branch is compensated from the collateral within fixed limits;
+\item state is deterministic, reversible across reorganizations and committed in each block's \code{state_root};
+\item no signed object is valid on another network;
+\item transaction identifiers are not malleable through signatures.
+\end{itemize}
+
+\subsection{Defense in Depth}
+\begin{center}
+\small
+\begin{tabular}{L{3.6cm}L{10.2cm}}
+\toprule
+\textbf{Layer} & \textbf{Mechanism} \\
+\midrule
+Keys & Encrypted keystore (scrypt + AES-256-GCM), HD derivation, recovery key with checksum, address non-reuse. \\
+Consensus & Accumulated-work chain selection, derived difficulty, coinbase maturity, atomic block application with undo. \\
+Network & Group-diverse peers, anchors, bounded address tables, per-peer and per-IP limits, handshake deadlines, ban scoring. \\
+Resources & Fee floor with per-byte term, size limits, mempool eviction by fee rate, vault and slot state limits. \\
+Offline & Collateral, exposure rules R1--R9, receiver depth and value policy, write-ahead local memory. \\
+Quantum era & ML-DSA-44 signatures, full 256-bit address hashes, key commitments revealed only at spend. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Verification Methodology}
+\label{sec:verif}
+The reference implementation is accompanied by a large automated test base
+(roughly 521 Python test functions, 60 JavaScript tests and 58 Kotlin tests by
+static count) and by field validation on the public testnet
+(Section~\ref{sec:field}). Verification combines the following:
+\begin{itemize}
+\item \textbf{Unit and integration tests} of every rule: transaction validation, block validation, monetary policy, serialization, wallets, persistence, reorganizations, vaults and notes.
+\item \textbf{Adversarial tests}: tampering with each field of each signed object, wrong networks, replays, resubmissions, spliced chains, forged checkpoints, double spends, and malicious peers or HTTP clients. A regression test fails if any non-ML-DSA signature primitive appears, and another checks that no domain-separation tag is a prefix of another.
+\item \textbf{Fuzzing and randomized properties}: mutated payloads must raise only the validation error type; the compact binary decoder is fed hostile input; randomized slot histories are compared against the real refund minted by the chain; the incremental state root is compared against the full computation over random histories.
+\item \textbf{Mutation analysis}: deliberate defects injected into the rules to confirm that tests fail. The project's documentation reports this for the offline-payment rules and the fee floor; it has not been repeated across the entire code base.
+\item \textbf{Cross-implementation vectors}: the web and Android wallet cores are verified against Python-generated vectors (addresses, keys, recovery key, canonical JSON, txids, fees and ML-DSA signatures), including negative vectors: look-alike, truncated, upper-case and legacy-prefix addresses must all be rejected.
+\item \textbf{Multi-process smoke test and demonstrations}: a network of real processes on one machine mines, propagates, converges, synchronizes a late node and completes vault, chained offline payment and settlement flows; separate demonstration scripts show the double-spend and compensation scenarios of Section~\ref{sec:offline}. The web wallet has end-to-end tests driven from a Node.js script and a headless browser.
+\item \textbf{Field validation on the public testnet}: two independent Linux nodes on different Internet networks connected through the TCP relay, synchronized blocks, mined, propagated transactions, used the CLI and Web wallets, confirmed an on-chain transfer of 10~AULN in block~4586, and exercised offline transfers between Android devices in airplane mode (Section~\ref{sec:field}).
+\end{itemize}
+
+\begin{warnbox}
+\textbf{What this does not show.} The test suites, local multi-process
+network and the public-testnet field validation reduce implementation risk,
+but they are not a formal proof and do not substitute for an external security
+audit. The field results were recorded on a small number of independent
+machines and networks, not at Internet scale. GitHub Actions workflows for
+Python, web wallet and Android are defined, but no CI run results have been
+published yet.
+\end{warnbox}
+
+% ============================================================
+\section{Governance Without a Protocol Administrator}
+
+AuLEØN contains no privileged administrator who can unilaterally change
+balances, reverse transactions or create arbitrary monetary units. Protocol
+rules are enforced by independently operating nodes. Software evolves through
+public discussion, technical proposals, code review and independent
+implementation; publishing an update does not force any node to adopt it.
+Nodes with different rules reject each other's genesis or version, so adoption
+is voluntary.
+
+% ============================================================
+\section{Conclusion}
+
+AuLEØN builds monetary infrastructure around a simple principle: control
+over money belongs to its owner. It combines self-custody, permissionless
+participation, a hard-capped fair-launch supply, publicly verifiable rules,
+post-quantum signatures from the first block and a peer-to-peer network
+without a central administrator. On top of that it adds a payment layer that
+works when the network does not: vaults, vouchers and transferable notes
+settled by deterministic, collateral-backed rules.
+
+AuLEØN has moved from implementation and local validation to real operational
+validation. On the public testnet \code{auleon-testnet-b951ad1a}, two
+independent Linux computers on different Internet networks---one on a mobile
+hotspot, the other on home Internet---connected through the TCP relay,
+synchronized the same blockchain and produced and propagated blocks; one node
+mined real blocks and received the rewards; the CLI and Web Wallet created
+wallets and moved funds on-chain; a transfer of 10~AULN was confirmed in
+block~4586 and recognized by the Web Wallet; and offline transfers between
+Android devices in airplane mode were exercised and settled on-chain. The
+main project flows are therefore demonstrated in operation, not merely planned:
+Proof-of-Work consensus, post-quantum signatures, the UTXO ledger, P2P
+networking across networks, self-custodial wallets and offline payments.
+
+The project is technically developed and prepared to enter its launch phase.
+The mainnet has not been launched: its genesis bundle remains an unpublished
+draft, and the launch still depends on an independent security audit, real
+hardware attestation, mainnet configuration and publication, broader operator
+participation and software distribution to new participants
+(Section~\ref{sec:roadmap}).
+
+\begin{center}
+    \vspace{0.6cm}
+    {\Large\bfseries\color{crocdark} Money that belongs to its owner.}
+\end{center}
+
+% ============================================================
+\appendix
+
+\section{Domain-Separation Tags}
+\label{app:tags}
+\begin{center}
+\small
+\begin{longtable}{L{6.4cm}L{7.4cm}}
+\toprule
+\textbf{Tag} & \textbf{Used for} \\
+\midrule
+\endhead
+\code{AULN-PK-V3} & public-key hash inside an address \\
+\code{AULN-ADDR-V3} & address checksum \\
+\code{AULN-RECOVERY-V1} & recovery-key checksum \\
+\code{AULN-HD-SALT-V1}, \code{AULN-HD-V1/} & HD key derivation (salt, info prefix) \\
+\code{AULN-TXID-V3} & transaction identifier \\
+\code{AULN-TX-SIGN-V3} & transaction signing message \\
+\code{AULN-BLOCK-HEADER-V3} & block hash (and PoW hash) \\
+\code{AULN-BLOCK-SIG-V3} & block signature (authority-signed test networks only) \\
+\code{AULN-PARAMS-V1} & network-parameter commitment \\
+\code{AULN-GENESIS-FP-V1} & genesis fingerprint used in the \code{chain_id} \\
+\code{AULN-CHAIN-ID-V1} & chain-id hash in offline messages \\
+\code{AULN-VAULT-POP-V2} & proof of possession in \code{vault_open} \\
+\code{AULN-VAULT-ROOT-V1}, \code{AULN-SLOTS-V1}, \code{AULN-EMPTY-TREE-V1}, \code{AULN-PAD-V1} & state-root construction \\
+\code{AULN-VOUCHER-V2}, \code{AULN-VOUCHER-ID-V2} & voucher signature and identity \\
+\code{AULN-NOTE-ROOT-V1}, \code{AULN-NOTE-V1}, \code{AULN-NOTE-OWNER-V2} & note identifiers and owner/slot-key commitment \\
+\code{AULN-OTX-ID-V2}, \code{AULN-OTX-SIG-V2} & offline transaction identity and signature \\
+\code{AULN-NOTESTATE-V1} & slot note-state digest in the state root \\
+\code{AULN-ATT-KEY-V2}, \code{AULN-ATT-DEVICE-V2} & attestation of single-use keys (simulated hardware) \\
+\code{AULN-WEB-KEYSTORE-V1} & authenticated data of the web wallet's encrypted keystore \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Network Parameter Reference}
+\begin{center}
+\small
+\begin{longtable}{L{4.9cm}L{3.5cm}L{5.4cm}}
+\toprule
+\textbf{Parameter} & \textbf{Built-in default} & \textbf{Public generator} \\
+\midrule
+\endhead
+\code{max_supply} & $10^{16}$ units & same (100{,}000{,}000 AULN) \\
+\code{decimals} & 8 & same \\
+\code{block_reward}, \code{halving_interval} & set per network & $\lfloor S_{\max}/2H\rfloor$, $H$ = two years of blocks (47.56 AULN, 1{,}051{,}200 blocks at 60\,s) \\
+\code{min_fee} & 1000 units & same \\
+\code{min_fee_per_byte} & 1 & same \\
+\code{max_block_txs} & 2000 & same \\
+\code{max_block_bytes} & 3{,}000{,}000 & same \\
+\code{max_tx_size} & 400{,}000 bytes & same \\
+\code{max_tx_inputs}, \code{max_tx_outputs} & 256 / 256 & same \\
+\code{max_future_drift} & 7200 s & same \\
+\code{target_block_time} & 5 s & 60 s (configurable) \\
+\code{consensus} & \code{poa} (local tests) & \code{pow}, no authorities \\
+\code{pow_retarget_interval} & 144 blocks & $\max(2,\min(2016,\lfloor 86400/T\rfloor))$ \\
+\code{coinbase_maturity} & 0 & 100 blocks (configurable) \\
+\code{vault_max_slots} & 64 & same \\
+\code{vault_collateral_min_pct} & 100 & same \\
+\code{vault_ttl_min_blocks} & 17{,}280 (1 day at 5\,s) & $\lfloor 86400/T\rfloor$ (1{,}440 at 60\,s) \\
+\code{vault_ttl_max_blocks} & 518{,}400 (30 days at 5\,s) & $30\cdot\lfloor 86400/T\rfloor$ (43{,}200) \\
+\code{claim_window_blocks} & 120{,}960 (7 days at 5\,s) & $7\cdot\lfloor 86400/T\rfloor$ (10{,}080) \\
+\code{vault_max_value} & 100{,}000{,}000 AULN (= max supply) & same \\
+\code{min_voucher} & 0 (means $10\times$ \code{min_fee}) & same \\
+\code{max_compensations_per_slot} & 16 & same (rule R9) \\
+\midrule
+\multicolumn{3}{l}{\textit{Fixed protocol constants for offline notes:}} \\
+\code{MAX_HOPS} / \code{MAX_OUTPUTS} & 8 / 4 & --- \\
+\code{MAX_SETTLED_PER_SLOT} & 64 & --- \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{HTTP API Summary}
+\label{app:api}
+\begin{center}
+\small
+\begin{tabular}{L{5.4cm}L{8.4cm}}
+\toprule
+Route & Returns \\
+\midrule
+\code{GET /api/status} & chain id, height, tip, supply, peers, mempool and mempool stats, version, network counters, relay/NAT state and recent connection diagnostics \\
+\code{GET /api/params} & network parameters \\
+\code{GET /api/peers}, \code{/api/mempool} & peers and pending transactions \\
+\code{GET /api/block/<height|hash>} & a block \\
+\code{GET /api/tx/<txid>} & a transaction and its confirmations \\
+\code{GET /api/tx/<txid>/bin} & the transaction in compact binary form \\
+\code{GET /api/address/<address>} & balance, spendable outputs, ``seen'' flag \\
+\code{GET /api/vault/<id>} & vault state, slots, claim deadline, locked value \\
+\code{GET /api/vaults/<address>} & vaults refunding to an address \\
+\code{POST /api/tx} & submit a transaction as JSON or \code{application/octet-stream} (returns its txid) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{99}
+\bibitem{nakamoto} S.~Nakamoto, \emph{Bitcoin: A Peer-to-Peer Electronic Cash System}, 2008.
+\bibitem{fips204} NIST, \emph{Module-Lattice-Based Digital Signature Standard}, FIPS~204, 2024.
+\bibitem{rfc5869} H.~Krawczyk and P.~Eronen, \emph{HMAC-based Extract-and-Expand Key Derivation Function (HKDF)}, RFC~5869, 2010.
+\bibitem{rfc7914} C.~Percival and S.~Josefsson, \emph{The scrypt Password-Based Key Derivation Function}, RFC~7914, 2016.
+\bibitem{cap} S.~Gilbert and N.~Lynch, \emph{Brewer's conjecture and the feasibility of consistent, available, partition-tolerant web services}, ACM SIGACT News 33(2), 2002.
+\bibitem{cve} CVE-2012-2459, Bitcoin Merkle-tree duplicate-transaction ambiguity.
+\end{thebibliography}
+
+\section*{Disclaimer}
+This document describes the AuLEØN protocol and its reference software for
+informational purposes. Release 1.0.0 is operational on the public testnet
+\code{auleon-testnet-b951ad1a} and was validated in field operation between
+independent computers and networks; the mainnet has not been launched and the
+software has not been externally audited. Testnet coins have no monetary
+value. Market value,
+liquidity and adoption of mainnet coins are determined by independent market
+participants, and no guarantee is made about them. This document is not an
+investment offer or financial advice. Users are responsible for securing their
+private keys.
+
+\end{document}

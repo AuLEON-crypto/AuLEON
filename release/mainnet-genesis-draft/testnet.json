@@ -1,0 +1,15 @@
+{
+  "authorities": 0,
+  "chain_id": "auleon-mainnet-8b475eda",
+  "consensus": "pow",
+  "created_at": 1798306756,
+  "faucet_url": "",
+  "genesis_block_hash": "ef01bb8cb9bca7cecdfb8bb8a7aa623665ec4b802a1838c69aed2616fb4a58fc",
+  "genesis_file_sha256": "e1dc51a0de924f7c526a1213696e2862e9c66abd90ecb914077a62557a1f681c",
+  "genesis_timestamp": 1798306756,
+  "name": "mainnet",
+  "premine": 0,
+  "seeds": [],
+  "software_version": "1.0.0",
+  "target_block_time": 60
+}

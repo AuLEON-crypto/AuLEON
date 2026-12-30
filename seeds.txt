@@ -1,0 +1,9 @@
+# AuLEØN bootstrap seeds — one host:port per line; '#' starts a comment.
+#
+# A line may be an IP:port or a host name (a "DNS seed"): host names are resolved and every returned address becomes a
+# candidate. Seeds are bootstrap hints only — the P2P handshake still validates protocol version, chain_id and genesis hash.
+#
+# No public seed is configured in this release (none is invented here). Operators publish their real seeds when a
+# public testnet is announced; users can also pass --seed host:port or set AULEON_SEEDS_FILE.
+#
+# Local networks are found automatically through UDP discovery (port 8334) and peers are remembered in peers.json.

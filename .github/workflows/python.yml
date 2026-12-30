@@ -1,0 +1,32 @@
+name: python
+on:
+  push:
+    paths: ["auleon/**", "tests/**", "scripts/**", "pyproject.toml", "requirements.txt", "pytest.ini", "docs/**", "README.md", "CHANGELOG.md", ".github/workflows/python.yml"]
+  pull_request:
+    paths: ["auleon/**", "tests/**", "scripts/**", "pyproject.toml", "requirements.txt", "pytest.ini", "docs/**", "README.md", "CHANGELOG.md", ".github/workflows/python.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+      - name: Pre-launch consistency check
+        run: python scripts/prelaunch_check.py
+      - name: Full test suite
+        run: python -m pytest -q -p no:cacheprovider
+      - name: Local testnet smoke test (real processes)
+        env:
+          AULEON_SMOKE: "1"
+        run: python -m pytest -q tests/test_localnet_smoke.py -p no:cacheprovider

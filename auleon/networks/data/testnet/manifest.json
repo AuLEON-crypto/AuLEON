@@ -1,0 +1,16 @@
+{
+  "authorities": 0,
+  "chain_id": "auleon-testnet-b951ad1a",
+  "consensus": "pow",
+  "created_at": 1798393156,
+  "faucet_url": "",
+  "genesis_block_hash": "d8216fe9206eeb15e61ea5669413835ff8f8d891496526fdaf87e40402767ba8",
+  "genesis_file_sha256": "474ba614908c9183e5660d65a059f3e025b2717624cf7c646a0e2a7d50566db1",
+  "genesis_timestamp": 1798393156,
+  "name": "testnet",
+  "network": "testnet",
+  "premine": 0,
+  "seeds": [],
+  "software_version": "1.0.0",
+  "target_block_time": 60
+}

@@ -1,0 +1,38 @@
+# Builds and tests the Android wallet on a runner that has the Android SDK and Google's Maven repository.
+# This is the first real compile of the Compose UI: read the log of the first run and fix whatever the compiler reports.
+name: android-wallet
+on:
+  push:
+    paths: ["android-wallet/**", "web-wallet/test/vectors.json", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android-wallet/**", "web-wallet/test/vectors.json", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-wallet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests (core + node client; the e2e test is skipped without AULN_E2E_* variables)
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Release build (R8) compiles
+        run: ./gradlew :app:assembleRelease --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auleon-wallet-debug-apk
+          path: android-wallet/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-reports
+          path: android-wallet/app/build/reports/tests/

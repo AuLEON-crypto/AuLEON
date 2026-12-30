@@ -1,0 +1,1 @@
+# auleon-testnet seeds (one host:port per line; empty until operators publish real seeds)
